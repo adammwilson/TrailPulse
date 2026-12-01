@@ -792,6 +792,114 @@ plot_trail_condition_history <- function(weather_df) {
 }
 
 # ────────────────────────────────────────────────────────────────────────────
+# 6b. Cumulative Good + Great days YTD — all years spaghetti + quantile ribbons
+#     Counts calendar-year days with condition_score >= CONDITION_BREAKS[2]
+#     (Good or Great bands). Excludes forecast and future dates so the current
+#     partial year ends at today without extrapolation.
+# ────────────────────────────────────────────────────────────────────────────
+compute_cumulative_good_great_days <- function(weather_df,
+                                               threshold = CONDITION_BREAKS[2]) {
+  weather_df |>
+    filter(date <= Sys.Date(), is.na(source) | source != "forecast") |>
+    filter(!is.na(condition_score)) |>
+    mutate(
+      cal_year = year(date),
+      doy      = yday(date)
+    ) |>
+    group_by(cal_year) |>
+    arrange(date, .by_group = TRUE) |>
+    mutate(cum_good_great_days = cumsum(condition_score >= threshold)) |>
+    ungroup() |>
+    select(cal_year, doy, date, cum_good_great_days)
+}
+
+plot_cumulative_good_great_days <- function(weather_df,
+                                            threshold = CONDITION_BREAKS[2]) {
+  if (is.null(weather_df) || nrow(weather_df) == 0L) return(invisible(NULL))
+
+  today_year <- year(Sys.Date())
+  cum_gg <- compute_cumulative_good_great_days(weather_df, threshold = threshold) |>
+    mutate(plot_date = as.Date(paste0("2000-", doy), format = "%Y-%j"))
+
+  if (nrow(cum_gg) == 0L) return(invisible(NULL))
+
+  hist_lines <- cum_gg |> filter(cal_year < today_year)
+  cur_line   <- cum_gg |> filter(cal_year == today_year)
+
+  # Exclude leap-only DOY 366 from quantile ribbons so the Dec 31 tail does not
+  # jump from switching to the small subset of leap years.
+  hist_quants <- hist_lines |>
+    filter(doy <= 365L) |>
+    group_by(doy, plot_date) |>
+    summarise(
+      p05 = quantile(cum_good_great_days, 0.05, na.rm = TRUE),
+      p25 = quantile(cum_good_great_days, 0.25, na.rm = TRUE),
+      p50 = quantile(cum_good_great_days, 0.50, na.rm = TRUE),
+      p75 = quantile(cum_good_great_days, 0.75, na.rm = TRUE),
+      p95 = quantile(cum_good_great_days, 0.95, na.rm = TRUE),
+      .groups = "drop"
+    ) |>
+    arrange(doy)
+
+  y_lab <- glue("Cumulative Good + Great Days (score \u2265 {threshold})")
+
+  if (nrow(hist_quants) == 0L) {
+    return(
+      ggplot(cum_gg, aes(x = plot_date, y = cum_good_great_days, group = cal_year)) +
+        geom_line(color = "#c8c8c8", linewidth = 0.3, alpha = 0.5) +
+        {if (nrow(cur_line) > 1L)
+            geom_line(data = cur_line, aes(group = NULL),
+                      color = "#d44000", linewidth = 1.2)} +
+        {if (nrow(cur_line) == 1L)
+            geom_point(data = cur_line, aes(group = NULL),
+                       color = "#d44000", size = 2.0)} +
+        scale_x_date(date_labels = "%b", date_breaks = "1 month") +
+        scale_y_continuous(limits = c(0, NA)) +
+        labs(
+          x = NULL,
+          y = y_lab,
+          caption = glue(
+            "Days with TrailPulse score \u2265 {threshold} (Good or Great). ",
+            "Data for {PARK_NAME} from OpenMeteo collated by TrailPulse"
+          )
+        ) +
+        theme_trailpulse() +
+        theme(axis.text.x = element_text(angle = 30, hjust = 1, size = 8),
+              plot.caption = element_text(size = 7, color = "grey50", hjust = 0))
+    )
+  }
+
+  ggplot(hist_quants, aes(x = plot_date)) +
+    geom_ribbon(aes(ymin = p05, ymax = p95), fill = "#ddd0ce", alpha = 0.50) +
+    geom_ribbon(aes(ymin = p25, ymax = p75), fill = "#c09898", alpha = 0.60) +
+    geom_line(data = hist_lines,
+              aes(y = cum_good_great_days, group = cal_year),
+              color = "#c8c8c8", linewidth = 0.3, alpha = 0.5) +
+    geom_line(aes(y = p50), color = "#555555", linewidth = 0.9) +
+    {if (nrow(cur_line) > 1L)
+        geom_line(data = cur_line, aes(y = cum_good_great_days),
+                  color = "#d44000", linewidth = 1.2)} +
+    {if (nrow(cur_line) == 1L)
+        geom_point(data = cur_line, aes(y = cum_good_great_days),
+                   color = "#d44000", size = 2.0)} +
+    scale_x_date(date_labels = "%b", date_breaks = "1 month") +
+    scale_y_continuous(limits = c(0, NA)) +
+    labs(
+      x = NULL,
+      y = y_lab,
+      caption = glue(
+        "Bold Line: {today_year} \u2022 Line: Long-term Median \u2022 ",
+        "Bands: Long-term 5\u201395th & 25\u201375th Percentile.\n",
+        "Days with TrailPulse score \u2265 {threshold} (Good or Great). ",
+        "Data for {PARK_NAME} from OpenMeteo collated by TrailPulse"
+      )
+    ) +
+    theme_trailpulse() +
+    theme(axis.text.x = element_text(angle = 30, hjust = 1, size = 8),
+          plot.caption = element_text(size = 7, color = "grey50", hjust = 0))
+}
+
+# ────────────────────────────────────────────────────────────────────────────
 # 7. Combined historical conditions — 5-panel patchwork
 #    (TrailPulse Score / soil wetness / cumulative precip / temperature / streamflow)
 # ────────────────────────────────────────────────────────────────────────────
