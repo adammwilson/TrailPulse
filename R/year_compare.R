@@ -70,11 +70,21 @@
 
 .yc_num <- function(x, digits = 0L) {
   if (!is.finite(x)) return(NA_character_)
-  if (digits == 0L || abs(x - round(x)) < 1e-9) {
+  if (abs(x - round(x)) < 1e-9) {
     format(round(x), scientific = FALSE, trim = TRUE)
+  } else if (digits <= 0L) {
+    format(round(x, 1), nsmall = 1, scientific = FALSE, trim = TRUE)
   } else {
     format(round(x, digits), nsmall = digits, scientific = FALSE, trim = TRUE)
   }
+}
+
+# Percent on the far side of the current value.
+# "more/wetter/deeper than X%" uses the share of prior years strictly below.
+# "less/fewer/drier/shallower than X%" uses the share strictly above.
+.yc_side_pct <- function(hist, current, side = c("below", "above")) {
+  side <- match.arg(side)
+  if (identical(side, "below")) .yc_pct_below(hist, current) else .yc_pct_above(hist, current)
 }
 
 .yc_median <- function(hist) {
@@ -342,6 +352,59 @@ trail_year_compare_html <- function(weather_df) {
 }
 
 # ── Snow callouts ────────────────────────────────────────────────────────────
+
+# Season-to-date snowfall vs the same day of season in prior winters.
+# snow_pct_rank is the share of winters with less snowfall. A dry season must
+# report the share of winters that were snowier, not that low rank.
+callout_season_snowfall <- function(weather_df, snow_summary = NULL) {
+  obs <- .yc_obs(weather_df)
+  if (is.null(obs) || !nrow(obs) || !"snowfall" %in% names(obs)) return(NULL)
+  if (!"doss" %in% names(obs) || !"snow_year" %in% names(obs)) {
+    obs <- annotate_snow_season(obs)
+  }
+
+  sy_now <- current_snow_year()
+  cum <- compute_cumulative_snowfall(obs)
+  if (!nrow(cum)) return(NULL)
+
+  season_rows <- cum |> dplyr::filter(snow_year == sy_now)
+  if (!nrow(season_rows)) return(NULL)
+  doss_now <- max(season_rows$doss, na.rm = TRUE)
+  cur_at <- season_rows |>
+    dplyr::filter(doss <= doss_now) |>
+    dplyr::slice_max(doss, n = 1, with_ties = FALSE)
+  current <- if (nrow(cur_at)) cur_at$cum_snowfall_cm[[1]] else {
+    if (!is.null(snow_summary$cum_snowfall_cm)) snow_summary$cum_snowfall_cm else NA_real_
+  }
+  if (!is.finite(current)) return(NULL)
+
+  hist <- cum |>
+    dplyr::filter(snow_year < sy_now, snow_year >= lubridate::year(WEATHER_START), doss <= doss_now) |>
+    dplyr::group_by(snow_year) |>
+    dplyr::slice_max(doss, n = 1, with_ties = FALSE) |>
+    dplyr::ungroup() |>
+    dplyr::pull(cum_snowfall_cm)
+  hist <- .yc_finite(hist)
+  if (length(hist) < 8L) return(NULL)
+
+  med <- .yc_median(hist)
+  since <- lubridate::year(WEATHER_START)
+  if (is.finite(med) && current > med) {
+    pct <- .yc_side_pct(hist, current, "below")
+    phrase <- paste0("snowier than ", pct, "%")
+  } else if (is.finite(med) && current < med) {
+    pct <- .yc_side_pct(hist, current, "above")
+    phrase <- paste0("less snowy than ", pct, "%")
+  } else {
+    return(.yc_callout(glue::glue(
+      "Season-to-date snowfall is about the same as most winters since {since}."
+    )))
+  }
+  if (!is.finite(pct)) return(NULL)
+  .yc_callout(glue::glue(
+    "Season-to-date snowfall is <strong>{phrase}</strong> of winters since {since}."
+  ))
+}
 
 callout_ski_days_season <- function(weather_df,
                                    snow_summary = NULL,
