@@ -620,7 +620,7 @@ plot_cumulative_precip_ytd <- function(weather_df) {
               color = "#d44000", linewidth = 1.2) +
     scale_x_date(date_labels = "%b", date_breaks = "1 month") +
     labs(x = NULL, y = "Cumulative Precipitation (mm)",
-         caption = glue("Bold Line: {today_year} \u2022 Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\nData for {PARK_NAME} from OpenMeteo, USGS, and NWS collated by TrailPulse")) +
+         caption = glue("Bold Line: {today_year} \u2022 Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\nYear-to-date precip uses the same day of year; the 30-day callout uses the same 30-day window ending today, vs years since {year(WEATHER_START)}.\nData for {PARK_NAME} from OpenMeteo, USGS, and NWS collated by TrailPulse")) +
     theme_trailpulse() +
     theme(axis.text.x = element_text(angle = 30, hjust = 1, size = 8),
           plot.caption = element_text(size = 7, color = "grey50", hjust = 0))
@@ -672,7 +672,7 @@ plot_soil_moisture_history <- function(weather_df) {
     scale_x_date(date_labels = "%b", date_breaks = "1 month") +
     scale_y_continuous(limits = c(0, NA)) +
     labs(x = NULL, y = "Soil Wetness (m\u00b3/m\u00b3)",
-         caption = glue("Bold Line: {today_year} \u2022 Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\nData for {PARK_NAME} from OpenMeteo, USGS, and NWS collated by TrailPulse")) +
+         caption = glue("Bold Line: {today_year} \u2022 Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\n30-day soil callout: mean depth-weighted wetness vs the same window ending on this date in prior years since {year(WEATHER_START)}.\nData for {PARK_NAME} from OpenMeteo, USGS, and NWS collated by TrailPulse")) +
     theme_trailpulse() +
     theme(axis.text.x = element_text(angle = 30, hjust = 1, size = 8),
           plot.caption = element_text(size = 7, color = "grey50", hjust = 0))
@@ -785,7 +785,7 @@ plot_trail_condition_history <- function(weather_df) {
     scale_y_continuous(limits = c(1, 10), breaks = c(2, 4, 6, 8, 10),
                        expand = expansion(mult = c(0, 0.05))) +
     labs(x = NULL, y = "TrailPulse Score (1\u201310)",
-         caption = glue("Bold Line: {today_year} \u2022 Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\nData for {PARK_NAME} from OpenMeteo collated by TrailPulse")) +
+         caption = glue("Bold Line: {today_year} \u2022 Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\nAvoid/Poor days are TrailPulse scores below {CONDITION_BREAKS[2]}; the 30-day callout compares that count with the same window in prior years since {year(WEATHER_START)}.\nData for {PARK_NAME} from OpenMeteo collated by TrailPulse")) +
     theme_trailpulse() +
     theme(axis.text.x = element_text(angle = 30, hjust = 1, size = 8),
           plot.caption = element_text(size = 7, color = "grey50", hjust = 0))
@@ -860,6 +860,7 @@ plot_cumulative_good_great_days <- function(weather_df,
           y = y_lab,
           caption = glue(
             "Days with TrailPulse score \u2265 {threshold} (Good or Great). ",
+            "Callouts compare this year's count on the same day of year with prior years since {year(WEATHER_START)}. ",
             "Data for {PARK_NAME} from OpenMeteo collated by TrailPulse"
           )
         ) +
@@ -891,6 +892,7 @@ plot_cumulative_good_great_days <- function(weather_df,
         "Bold Line: {today_year} \u2022 Line: Long-term Median \u2022 ",
         "Bands: Long-term 5\u201395th & 25\u201375th Percentile.\n",
         "Days with TrailPulse score \u2265 {threshold} (Good or Great). ",
+        "Callouts compare this year's count on the same day of year with prior years since {year(WEATHER_START)}. ",
         "Data for {PARK_NAME} from OpenMeteo collated by TrailPulse"
       )
     ) +
@@ -1766,7 +1768,9 @@ plot_mean_7day_snow_depth <- function(weather_df) {
       caption = glue(
         "Bold Line: {today_sy}\u2013{today_sy + 1} ({SNOW_SEASON_LABEL}) \u2022 ",
         "Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\n",
-        "Rolling 7-day mean of daily snow depth. Data for {PARK_NAME} from OpenMeteo collated by TrailPulse"
+        "Rolling 7-day mean of daily snow depth. ",
+        "The depth callout compares today's snow depth with the same calendar date in prior years since {year(WEATHER_START)}. ",
+        "Data for {PARK_NAME} from OpenMeteo collated by TrailPulse"
       )
     ) +
     theme_trailpulse() +
@@ -1833,6 +1837,7 @@ plot_mean_7day_snowfall <- function(weather_df) {
         "Bold Line: {today_sy}\u2013{today_sy + 1} ({SNOW_SEASON_LABEL}) \u2022 ",
         "Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\n",
         "Rolling 7-day mean of daily snowfall (not cumulative). ",
+        "The snowfall callout compares the last 7 days with the same window ending on this date in prior years since {year(WEATHER_START)}. ",
         "Data for {PARK_NAME} from OpenMeteo collated by TrailPulse"
       )
     ) +
@@ -1904,6 +1909,7 @@ plot_cumulative_ski_days <- function(weather_df,
         "Bold Line: {today_sy}\u2013{today_sy + 1} ({SNOW_SEASON_LABEL}) \u2022 ",
         "Line: Long-term Median \u2022 Bands: Long-term 5\u201395th & 25\u201375th Percentile.\n",
         "Days with mean snow depth \u2265 {thr_lab}. ",
+        "Season-to-date ski days are compared with the same day of season in prior winters since {year(WEATHER_START)}. ",
         "Data for {PARK_NAME} from OpenMeteo collated by TrailPulse"
       )
     ) +

@@ -22,6 +22,7 @@ source("../../R/fetch_nws.R")
 source("../../R/mud_model.R")
 source("../../R/condition.R")
 source("../../R/snow_model.R")
+source("../../R/year_compare.R")
 source("../../R/bayes_trends.R")
 source("../../R/plots.R")
 source("../../R/mudface.R")
@@ -287,6 +288,9 @@ if (!is.na(pct_rank)) {
            'of years since {year(WEATHER_START)}.',
            '</div>'))
 }
+
+# Same-day / same-window callouts. Missing inputs skip a line.
+trail_year_compare_html(weather_mud)
 ```
 
 #### Cumulative Good + Great Days — All Years
@@ -438,24 +442,12 @@ cat(glue('<p style="font-size:0.85em;color:#666;margin-bottom:0.75rem;">',
          'Winter season aggregates use <strong>{SNOW_SEASON_LABEL}</strong> ',
          '(not calendar year). Trail-tab precip percentiles remain calendar YTD.',
          '</p>'))
-pct <- snow_summary$snow_pct_rank
-if (!is.na(pct)) {
-  direction <- if (pct >= 50) "snowier" else "less snowy"
-  cat(glue('<div class="tp-percentile" style="margin-bottom:1rem;">',
-           'Season-to-date snowfall is <strong>{direction} than {pct}%</strong> ',
-           'of winters since {year(WEATHER_START)}.',
-           '</div>'))
-}
-ski_pct <- snow_summary$skiable_pct_rank
-ski_n   <- snow_summary$skiable_days_so_far
-ski_thr <- snow_summary$skiable_threshold_cm %||% NORDIC_SKI_THRESHOLD_CM
-ski_thr_in <- round(ski_thr / CM_PER_INCH)
-if (!is.na(ski_pct)) {
-  cat(glue('<div class="tp-percentile" style="margin-bottom:1rem;">',
-           '{ski_n} cumulative ski days (≥{ski_thr} cm / {ski_thr_in} in) so far — more than ',
-           '<strong>{ski_pct}%</strong> of seasons by this date.',
-           '</div>'))
-}
+# "less snowy than X%" is the share of winters with more season-to-date snowfall.
+snow_line <- callout_season_snowfall(weather_mud, snow_summary)
+if (!is.null(snow_line)) cat(snow_line, "\n")
+# Ski days, depth, and 7-day snowfall vs the same date or window in prior years.
+# The older ski-day percentile line is replaced so the season count is not repeated.
+snow_year_compare_html(weather_mud, snow_summary)
 ```
 
 #### Cumulative Snowfall — All Seasons
