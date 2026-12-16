@@ -355,7 +355,8 @@ snow_one <- condition_oneliner(
   label          = snow_label,
   go_recommendation = go_recommendation(snow_score_now, "snow", "xc_ski"),
   depth_cm       = depth_cm,
-  pct_rank       = snow_summary$snow_pct_rank
+  pct_rank       = snow_summary$snow_pct_rank,
+  pct_above      = snow_summary$snow_pct_above
 )
 
 # Score and bar (Avoid→Great only; no GO/NO-GO)
