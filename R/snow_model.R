@@ -358,8 +358,16 @@ current_snow_summary <- function(weather_df,
     slice_max(doss, n = 1) |>
     ungroup()
 
+  hist_cum <- hist_at_same_doss$cum_snowfall_cm
   snow_pct_rank <- if (nrow(hist_at_same_doss) > 0) {
-    round(100 * mean(hist_at_same_doss$cum_snowfall_cm < cum_so_far))
+    round(100 * mean(hist_cum < cum_so_far))
+  } else {
+    NA_real_
+  }
+  # Share of prior seasons with more season-to-date snowfall than now.
+  # Used so a dry season can say "less snowy than X%" instead of the low rank.
+  snow_pct_above <- if (nrow(hist_at_same_doss) > 0) {
+    round(100 * mean(hist_cum > cum_so_far))
   } else {
     NA_real_
   }
@@ -401,6 +409,7 @@ current_snow_summary <- function(weather_df,
     depth_today_cm        = depth_today,
     cum_snowfall_cm       = cum_so_far,
     snow_pct_rank         = snow_pct_rank,
+    snow_pct_above        = snow_pct_above,
     skiable_days_so_far   = skiable_days_so_far,
     skiable_days_hist     = skiable_days_hist,
     skiable_pct_rank      = skiable_pct_rank,

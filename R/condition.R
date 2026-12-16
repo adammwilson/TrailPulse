@@ -110,10 +110,14 @@ historical_condition_rank <- function(df,
 # ── Unified condition one-liner ───────────────────────────────────────────────
 # Produces a single human-readable sentence summarising trail conditions.
 # mode = "mud" or "snow".
+# Snow percentile: pct_rank is the share of prior seasons with less snowfall;
+# pct_above is the share with more. "Less snowy than X%" uses pct_above;
+# "snowier than X%" uses pct_rank.
 condition_oneliner <- function(mode, score, label, go_recommendation,
                                activities = c("hiking"),
                                depth_cm   = NULL,
                                pct_rank   = NULL,
+                               pct_above  = NULL,
                                frozen     = FALSE) {
   if (is.na(label)) return("Condition data unavailable.")
 
@@ -154,7 +158,21 @@ condition_oneliner <- function(mode, score, label, go_recommendation,
     )
     if (!is.null(pct_rank) && !is.na(pct_rank) &&
         !is.null(depth_cm) && !is.na(depth_cm) && depth_cm > 0) {
-      base <- glue::glue("{base} More snowfall than {pct_rank}% of seasons on record.")
+      # snow_pct_rank is the share of prior seasons with less snowfall.
+      # "less snowy than X%" means X% of prior seasons were snowier;
+      # "snowier than X%" means X% were less snowy.
+      rank <- round(as.numeric(pct_rank))
+      if (rank < 50) {
+        snowier_pct <- if (!is.null(pct_above) && length(pct_above) &&
+                           !is.na(pct_above[[1]])) {
+          round(as.numeric(pct_above[[1]]))
+        } else {
+          max(0L, 100L - as.integer(rank))
+        }
+        base <- glue::glue("{base} Less snowy than {snowier_pct}% of seasons on record.")
+      } else {
+        base <- glue::glue("{base} Snowier than {rank}% of seasons on record.")
+      }
     }
     return(base)
   }
