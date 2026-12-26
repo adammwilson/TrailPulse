@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://adammwilson.github.io/TrailPulse/data/Readme.html</loc>
-    <lastmod>2026-12-26T11:03:42.208Z</lastmod>
-  </url>
-  <url>
-    <loc>https://adammwilson.github.io/TrailPulse/parks/hunters-creek/index.html</loc>
-    <lastmod>2026-12-26T11:03:42.229Z</lastmod>
+    <loc>https://adammwilson.github.io/TrailPulse/index.html</loc>
+    <lastmod>2026-12-26T18:04:39.786Z</lastmod>
   </url>
   <url>
     <loc>https://adammwilson.github.io/TrailPulse/parks/sprague-brook/index.html</loc>
-    <lastmod>2026-12-26T11:03:42.230Z</lastmod>
+    <lastmod>2026-12-26T18:04:39.788Z</lastmod>
   </url>
   <url>
-    <loc>https://adammwilson.github.io/TrailPulse/index.html</loc>
-    <lastmod>2026-12-26T11:03:42.228Z</lastmod>
+    <loc>https://adammwilson.github.io/TrailPulse/data/Readme.html</loc>
+    <lastmod>2026-12-26T18:04:39.771Z</lastmod>
+  </url>
+  <url>
+    <loc>https://adammwilson.github.io/TrailPulse/parks/hunters-creek/index.html</loc>
+    <lastmod>2026-12-26T18:04:39.787Z</lastmod>
   </url>
 </urlset>
